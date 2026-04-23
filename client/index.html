@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI経営ダッシュボード デモ</title>
+<style>
+:root{--bg:#0a0f1e;--card:#0f172a;--border:#1e293b;--accent:#2563eb;--blue:#93c5fd;--white:#f1f5f9;--text:#e2e8f0;--sub:#94a3b8;--dim:#64748b;--green:#22c55e;--amber:#f59e0b;--red:#ef4444}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',sans-serif;line-height:1.6}
+.container{max-width:1200px;margin:0 auto;padding:20px}
+h1,h2,h3{color:var(--white)}
+a{color:var(--blue)}
+
+/* Header */
+header{background:linear-gradient(135deg,#1e3a5f,#0f2942);border-radius:12px;padding:24px 28px;margin-bottom:24px;border-bottom:2px solid var(--accent)}
+header h1{font-size:22px}
+header .sub{color:var(--blue);font-size:12px;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+header .company-badge{color:var(--amber);font-size:14px;margin-top:8px}
+
+/* Steps indicator */
+.steps{display:flex;gap:4px;margin-bottom:24px}
+.step{flex:1;padding:10px;text-align:center;background:var(--card);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--dim);cursor:pointer;transition:.2s}
+.step.active{background:var(--accent);color:white;border-color:var(--accent)}
+.step.done{background:#1e3a5f;color:var(--blue);border-color:var(--accent)}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px}
+.card h3{margin-bottom:12px;font-size:16px}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center}
+.kpi-label{color:var(--blue);font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.kpi-value{color:var(--white);font-size:24px;font-weight:700}
+.kpi-sub{color:var(--dim);font-size:11px;margin-top:2px}
+
+/* Table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--border);color:var(--blue);padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase}
+td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text)}
+.num-pos{color:var(--green)}
+.num-neg{color:var(--red)}
+
+/* Meeting */
+.opinion-card{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:14px;margin-bottom:10px}
+.opinion-card .role{font-weight:700;color:var(--white);margin-bottom:6px}
+.opinion-card .text{color:var(--sub);font-size:13px;line-height:1.6;white-space:pre-wrap}
+.ceo-box{background:linear-gradient(135deg,#1e3a5f,#0f2942);border:2px solid var(--accent);border-radius:12px;padding:20px;margin-top:16px}
+.ceo-box h3{color:var(--amber)}
+.ceo-box .content{color:var(--text);font-size:13px;white-space:pre-wrap;line-height:1.7;margin-top:10px}
+
+/* Items */
+.item-row{display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:8px;margin-bottom:8px}
+.item-row .badge{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700}
+.badge-high{background:rgba(239,68,68,0.2);color:var(--red)}
+.badge-mid{background:rgba(245,158,11,0.2);color:var(--amber)}
+.task-list{margin-top:8px;padding-left:16px}
+.task-list li{color:var(--sub);font-size:12px;margin-bottom:4px}
+
+/* Buttons */
+.btn{background:var(--accent);color:white;border:none;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:.2s}
+.btn:hover{background:#1d4ed8;transform:translateY(-1px)}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{background:var(--border)}
+.btn-sm{padding:8px 16px;font-size:12px}
+.btn-green{background:var(--green)}
+.btn-amber{background:var(--amber);color:#000}
+.btn-red{background:var(--red)}
+
+/* Forms */
+input,select,textarea{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:8px;font-size:14px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+label{display:block;color:var(--sub);font-size:12px;margin-bottom:4px;margin-top:12px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* Onboarding */
+.onboard{max-width:600px;margin:80px auto;text-align:center}
+.onboard h1{font-size:28px;margin-bottom:8px}
+.onboard p{color:var(--sub);margin-bottom:32px}
+.onboard .card{text-align:left}
+
+/* CTA */
+.cta-section{text-align:center;padding:40px;background:linear-gradient(135deg,#1e3a5f,#0f2942);border-radius:12px;border:2px solid var(--accent);margin-top:24px}
+.cta-section h2{margin-bottom:8px}
+.cta-section p{color:var(--sub);margin-bottom:20px}
+
+/* Spinner */
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{color:var(--blue);font-size:13px;display:flex;align-items:center;gap:8px}
+
+.hidden{display:none!important}
+
+/* Chart bars */
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:160px;padding:10px 0}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bar-fill{width:100%;border-radius:4px 4px 0 0;min-height:2px;transition:.3s}
+.bar-value{font-size:10px;color:var(--sub)}
+.bar-label{font-size:10px;color:var(--dim)}
+
+@media(max-width:768px){.form-row{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ============ ONBOARDING ============ -->
+<div id="page-onboard" class="onboard">
+  <div style="color:var(--blue);font-size:12px;letter-spacing:2px;margin-bottom:8px">AI MANAGEMENT DASHBOARD DEMO</div>
+  <h1>AI経営ダッシュボード</h1>
+  <p>今野会計事務所 x カイタクイチバ<br>御社の経営をAIで加速する体験をお試しください</p>
+
+  <div class="card">
+    <h3>御社の情報を入力してください</h3>
+    <label>企業名</label>
+    <input type="text" id="ob-company" placeholder="株式会社〇〇">
+    <div class="form-row">
+      <div>
+        <label>業種</label>
+        <select id="ob-industry">
+          <option value="小売業">小売業</option>
+          <option value="飲食店">飲食店</option>
+          <option value="製造業">製造業</option>
+          <option value="サービス業">サービス業</option>
+          <option value="IT・Web">IT・Web</option>
+        </select>
+      </div>
+      <div>
+        <label>月商（万円）</label>
+        <input type="number" id="ob-sales" value="1500" min="100">
+      </div>
+    </div>
+    <label>従業員数</label>
+    <input type="number" id="ob-employees" value="10" min="1">
+    <br><br>
+    <button class="btn" onclick="startDemo()" style="width:100%">ダッシュボードを体験する</button>
+  </div>
+</div>
+
+<!-- ============ MAIN DASHBOARD ============ -->
+<div id="page-main" class="hidden">
+
+  <header>
+    <div class="sub">AI MANAGEMENT DASHBOARD — DEMO</div>
+    <h1 id="header-title">AI経営ダッシュボード</h1>
+    <div class="company-badge" id="header-company"></div>
+  </header>
+
+  <!-- Steps -->
+  <div class="steps">
+    <div class="step active" data-step="kpi" onclick="showStep('kpi')">STEP 1<br>経営数字を見る</div>
+    <div class="step" data-step="meeting" onclick="showStep('meeting')">STEP 2<br>AI役員会議</div>
+    <div class="step" data-step="board" onclick="showStep('board')">STEP 3<br>経営判断</div>
+    <div class="step" data-step="cta" onclick="showStep('cta')">NEXT<br>導入のご案内</div>
+  </div>
+
+  <!-- ====== STEP 1: KPI ====== -->
+  <div id="step-kpi">
+    <div class="kpi-grid" id="kpiCards"></div>
+    <div class="card">
+      <h3>月次売上推移</h3>
+      <div class="bar-chart" id="salesChart"></div>
+    </div>
+    <div class="card">
+      <h3>月次PL</h3>
+      <table id="plTable"></table>
+    </div>
+    <br>
+    <button class="btn" onclick="showStep('meeting')">次へ: AI役員会議を体験する →</button>
+  </div>
+
+  <!-- ====== STEP 2: MEETING ====== -->
+  <div id="step-meeting" class="hidden">
+    <div class="card">
+      <h3>AI役員会議シミュレーション</h3>
+      <p style="color:var(--sub);font-size:13px;margin-bottom:16px">議題を入力すると、6名のAI役員が御社の状況を踏まえて議論します</p>
+      <textarea id="meetingAgenda" rows="2" placeholder="例: 来月の売上を20%上げるにはどうすればいいか"></textarea>
+      <br><br>
+      <button class="btn" id="meetingBtn" onclick="startMeeting()">役員会議を開催する</button>
+    </div>
+
+    <div id="meetingProgress" class="hidden">
+      <div class="loading-text" id="meetingStatus"><div class="spinner"></div>AI役員が議論中...</div>
+    </div>
+
+    <div id="opinionsArea"></div>
+    <div id="ceoArea"></div>
+
+    <div id="meetingDone" class="hidden" style="margin-top:16px">
+      <button class="btn" onclick="showStep('board')">次へ: 経営判断ボードへ →</button>
+    </div>
+  </div>
+
+  <!-- ====== STEP 3: BOARD ====== -->
+  <div id="step-board" class="hidden">
+    <div class="card">
+      <h3>経営判断ボード</h3>
+      <p style="color:var(--sub);font-size:13px;margin-bottom:16px">御社の業種で想定される経営課題です。「こうする」を選ぶとAIがタスクを自動生成します</p>
+    </div>
+    <div id="boardItems"></div>
+    <br>
+    <button class="btn" onclick="showStep('cta')">デモ完了 → 導入のご案内</button>
+  </div>
+
+  <!-- ====== CTA ====== -->
+  <div id="step-cta" class="hidden">
+    <div class="cta-section">
+      <h2>御社専用のダッシュボードを構築します</h2>
+      <p>今野会計事務所の財務知識 x カイタクイチバのAI技術で<br>御社の経営判断を加速させます</p>
+      <div class="kpi-grid" style="max-width:600px;margin:0 auto 24px">
+        <div class="kpi"><div class="kpi-label">月額</div><div class="kpi-value" style="color:var(--green)">5万円〜</div></div>
+        <div class="kpi"><div class="kpi-label">初期設定</div><div class="kpi-value">30万円〜</div><div class="kpi-sub">顧問先特典20%OFF</div></div>
+        <div class="kpi"><div class="kpi-label">導入期間</div><div class="kpi-value">6週間</div></div>
+      </div>
+      <p style="color:var(--amber);font-size:14px;margin-bottom:20px">今野会計事務所 顧問先特典: 初期設定20%OFF + 初月無料</p>
+    </div>
+
+    <div class="card" style="margin-top:24px">
+      <h3>お問い合わせ</h3>
+      <p style="color:var(--sub);font-size:13px;margin-bottom:12px">次回の今野先生との面談でお伝えいただくか、以下からご連絡ください</p>
+      <label>お名前</label>
+      <input type="text" id="inq-name">
+      <div class="form-row">
+        <div><label>メールアドレス</label><input type="email" id="inq-email"></div>
+        <div><label>電話番号</label><input type="tel" id="inq-phone"></div>
+      </div>
+      <label>ご質問・ご要望</label>
+      <textarea id="inq-message" rows="3" placeholder="気になる機能や導入時期など"></textarea>
+      <br><br>
+      <button class="btn" onclick="sendInquiry()" style="width:100%">問い合わせを送信する</button>
+      <div id="inq-result" style="margin-top:12px;color:var(--green);display:none"></div>
+    </div>
+
+    <div style="text-align:center;margin-top:24px;color:var(--dim);font-size:12px">
+      今野会計事務所 x 合同会社カイタクイチバ<br>AI経営ダッシュボード デモ
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+const API = '';
+let SESSION = null;
+let MEETING_ID = null;
+
+function fmt(n){return '¥'+Math.round(n).toLocaleString('ja-JP')}
+function fmtMan(n){return Math.round(n/10000).toLocaleString()+'万'}
+
+async function post(path,body){
+  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  return r.json();
+}
+async function get(path){return(await fetch(API+path)).json()}
+
+// ─── Onboarding ──────────────────────────────────────────
+async function startDemo(){
+  const company=document.getElementById('ob-company').value.trim()||'テスト株式会社';
+  const industry=document.getElementById('ob-industry').value;
+  const sales=parseInt(document.getElementById('ob-sales').value)*10000;
+  const employees=parseInt(document.getElementById('ob-employees').value);
+
+  const r=await post('/api/demo/setup',{company_name:company,industry,monthly_sales:sales,employees});
+  if(!r.ok)return alert('エラー: '+JSON.stringify(r));
+  SESSION=r;
+  document.getElementById('header-company').textContent=company+' ('+industry+') — デモ体験中';
+  document.getElementById('page-onboard').classList.add('hidden');
+  document.getElementById('page-main').classList.remove('hidden');
+  loadKPI();
+  loadBoard();
+}
+
+// ─── KPI ─────────────────────────────────────────────────
+async function loadKPI(){
+  const d=await get('/api/demo/kpi/'+SESSION.session_id);
+  const s=d.summary;
+  const avgSales=fmtMan(s.avg_monthly_sales);
+  const gr=s.avg_gross_rate;
+  const op=s.total_operating_profit;
+
+  document.getElementById('kpiCards').innerHTML=`
+    <div class="kpi"><div class="kpi-label">月平均売上</div><div class="kpi-value">${avgSales}</div></div>
+    <div class="kpi"><div class="kpi-label">粗利率</div><div class="kpi-value" style="color:${gr>=25?'var(--green)':'var(--amber)'}">${gr}%</div></div>
+    <div class="kpi"><div class="kpi-label">累計営業利益</div><div class="kpi-value" style="color:${op>=0?'var(--green)':'var(--red)'}">${fmtMan(op)}</div></div>
+    <div class="kpi"><div class="kpi-label">従業員数</div><div class="kpi-value">${d.employees}名</div></div>
+  `;
+
+  // Chart
+  const maxS=Math.max(...d.monthly.map(m=>m.sales));
+  document.getElementById('salesChart').innerHTML=d.monthly.map(m=>{
+    const h=Math.round(m.sales/maxS*100);
+    const c=m.operating_profit>=0?'var(--green)':'var(--red)';
+    return`<div class="bar-col"><div class="bar-value">${fmtMan(m.sales)}</div><div class="bar-fill" style="height:${h}%;background:${c}"></div><div class="bar-label">${m.year_month.slice(5)}月</div></div>`;
+  }).join('');
+
+  // PL Table
+  document.getElementById('plTable').innerHTML=`
+    <thead><tr><th>月</th><th>売上</th><th>粗利</th><th>販管費</th><th>営業利益</th></tr></thead>
+    <tbody>${d.monthly.map(m=>`<tr>
+      <td>${m.year_month.slice(5)}月</td>
+      <td>${fmtMan(m.sales)}</td>
+      <td>${fmtMan(m.gross_profit)}</td>
+      <td>${fmtMan(m.sga)}</td>
+      <td class="${m.operating_profit>=0?'num-pos':'num-neg'}">${fmtMan(m.operating_profit)}</td>
+    </tr>`).join('')}</tbody>`;
+}
+
+// ─── Meeting ─────────────────────────────────────────────
+async function startMeeting(){
+  const agenda=document.getElementById('meetingAgenda').value.trim();
+  if(!agenda)return alert('議題を入力してください');
+
+  const btn=document.getElementById('meetingBtn');
+  btn.disabled=true;
+  document.getElementById('meetingProgress').classList.remove('hidden');
+  document.getElementById('opinionsArea').innerHTML='';
+  document.getElementById('ceoArea').innerHTML='';
+  document.getElementById('meetingDone').classList.add('hidden');
+
+  const cr=await post('/api/meetings',{session_id:SESSION.session_id,agenda});
+  if(!cr.ok){alert(cr.error||'エラー');btn.disabled=false;return}
+  MEETING_ID=cr.meeting_id;
+
+  const roles=['CFO','CTO','CMO','COO','CDO','ExternalDirector'];
+  const roleNames={CFO:'CFO 💹',CTO:'CTO ⚙️',CMO:'CMO 📣',COO:'COO 🏭',CDO:'CDO 🎨',ExternalDirector:'外部取締役 🔍'};
+
+  for(const role of roles){
+    document.getElementById('meetingStatus').innerHTML=`<div class="spinner"></div>${roleNames[role]} が発言中...`;
+    try{
+      const r=await post(`/api/meetings/${MEETING_ID}/speak/${role}`,{});
+      if(r.ok){
+        document.getElementById('opinionsArea').innerHTML+=`
+          <div class="opinion-card">
+            <div class="role">${r.emoji} ${r.name}</div>
+            <div class="text">${r.opinion}</div>
+          </div>`;
+      }
+    }catch(e){}
+  }
+
+  document.getElementById('meetingStatus').innerHTML=`<div class="spinner"></div>CEO統合中（結論をまとめています）...`;
+  const ceo=await post(`/api/meetings/${MEETING_ID}/ceo-summary`,{});
+
+  document.getElementById('meetingProgress').classList.add('hidden');
+
+  if(ceo.ok){
+    document.getElementById('ceoArea').innerHTML=`
+      <div class="ceo-box">
+        <h3>CEO 上申書</h3>
+        <div class="content">${ceo.ceo_summary.replace(/\n/g,'<br>')}</div>
+      </div>`;
+  }
+
+  document.getElementById('meetingDone').classList.remove('hidden');
+  btn.disabled=false;
+}
+
+// ─── Board ───────────────────────────────────────────────
+async function loadBoard(){
+  const items=await get('/api/items?session_id='+SESSION.session_id);
+  const area=document.getElementById('boardItems');
+  area.innerHTML=items.map(it=>`
+    <div class="item-row" id="item-${it.id}">
+      <div style="flex:1">
+        <span class="badge ${it.importance==='高'?'badge-high':'badge-mid'}">${it.importance}</span>
+        <strong style="margin-left:8px">${it.title}</strong>
+        <div style="color:var(--dim);font-size:12px;margin-top:4px">${it.description||''}</div>
+        <div id="tasks-${it.id}"></div>
+      </div>
+      <div style="display:flex;gap:6px;margin-left:12px" id="actions-${it.id}">
+        ${it.status==='pending'?`
+          <button class="btn btn-sm btn-green" onclick="decide(${it.id},'こうする')">こうする</button>
+          <button class="btn btn-sm btn-red" onclick="decide(${it.id},'やらない')">やらない</button>
+        `:`<span style="color:var(--green);font-size:12px">${it.decision||'判断済'}</span>`}
+      </div>
+    </div>
+  `).join('');
+}
+
+async function decide(id,decision){
+  let comment='';
+  if(decision==='こうする'){
+    comment=prompt('具体的な指示を入力してください\n例: 来週中にリサーチして報告書を作る');
+    if(!comment)return;
+  }
+  if(decision==='やらない'){
+    document.getElementById('item-'+id).style.opacity='0.3';
+    document.getElementById('actions-'+id).innerHTML='<span style="color:var(--dim);font-size:12px">削除済み</span>';
+    return;
+  }
+  document.getElementById('actions-'+id).innerHTML='<div class="loading-text"><div class="spinner"></div>タスク生成中...</div>';
+  const r=await post('/api/items/'+id+'/decide',{decision,comment});
+  if(r.ok&&r.tasks.length>0){
+    document.getElementById('actions-'+id).innerHTML='<span style="color:var(--green);font-size:12px">タスク生成完了</span>';
+    document.getElementById('tasks-'+id).innerHTML=`
+      <ul class="task-list">${r.tasks.map(t=>`<li><strong>${t.title}</strong> (${t.assignee||'未定'} / ${t.due||'未定'})</li>`).join('')}</ul>`;
+  }
+}
+
+// ─── Steps ───────────────────────────────────────────────
+function showStep(name){
+  ['kpi','meeting','board','cta'].forEach(s=>{
+    document.getElementById('step-'+s).classList.toggle('hidden',s!==name);
+    const stepEl=document.querySelector(`.step[data-step="${s}"]`);
+    if(stepEl){
+      stepEl.classList.remove('active');
+      const order=['kpi','meeting','board','cta'];
+      if(order.indexOf(s)<order.indexOf(name))stepEl.classList.add('done');
+      if(s===name)stepEl.classList.add('active');
+    }
+  });
+}
+
+// ─── Inquiry ─────────────────────────────────────────────
+async function sendInquiry(){
+  const r=await post('/api/inquiry',{
+    company:SESSION?.company_name||'',
+    name:document.getElementById('inq-name').value,
+    email:document.getElementById('inq-email').value,
+    phone:document.getElementById('inq-phone').value,
+    message:document.getElementById('inq-message').value
+  });
+  const el=document.getElementById('inq-result');
+  el.style.display='block';
+  el.textContent=r.message||'送信しました';
+}
+</script>
+</body>
+</html>
